@@ -4,98 +4,108 @@ const { Schema } = mongoose;
 
 const returnRequestSchema = new Schema(
     {
-        rmaNumber: { 
-            type: String, 
-            required: true, 
-            unique: true 
+        rmaNumber: {
+            type: String,
+            required: true,
+            unique: true
         },
-        rentalOrderId: { 
-            type: Schema.Types.ObjectId, 
-            ref: 'rentalOrder', 
-            required: true 
+        rentalOrderId: {
+            type: Schema.Types.ObjectId,
+            ref: 'rentalOrder',
+            required: true
         },
-        userId: { 
-            type: Schema.Types.ObjectId, 
-            ref: 'users', 
-            required: true 
+        userId: {
+            type: Schema.Types.ObjectId,
+            ref: 'users',
+            required: true
         },
-        returnMethod: { 
-            type: String, 
-            enum: ['shipping', 'store_pickup'], 
-            required: true 
+        returnMethod: {
+            type: String,
+            enum: ['shipping', 'store_pickup'],
+            required: true
         },
-        returnStatus: { 
-            type: String, 
-            enum: ['pending', 'approved', 'shipped', 'received', 'inspected', 'completed', 'cancelled'],
+        returnStatus: {
+            type: String,
+            enum: [
+                'pending',
+                'approved',
+                'shipped',
+                'received',
+                'inspected',
+                'completed',
+                'cancelled',
+                'return_requested'
+            ],
             default: 'pending'
         },
+
         items: [{
-            productId: { 
-                type: Schema.Types.ObjectId, 
-                ref: 'products', 
-                required: true 
+            productId: {
+                type: Schema.Types.ObjectId,
+                ref: 'products',
+                required: true
             },
-            quantity: { 
-                type: Number, 
-                required: true 
+            quantity: {
+                type: Number,
+                required: true
             },
-            condition: { 
-                type: String, 
+            condition: {
+                type: String,
                 enum: ['good', 'damaged', 'lost'],
                 default: 'good'
             },
-            damageDescription: { 
-                type: String 
+            damageDescription: {
+                type: String
             }
         }],
         shippingLabel: {
-            trackingNumber: { 
-                type: String 
+            trackingNumber: {
+                type: String
             },
-            carrier: { 
-                type: String 
+            carrier: {
+                type: String
             },
-            labelUrl: { 
-                type: String 
+            labelUrl: {
+                type: String
             }
         },
         pickupLocation: {
-            storeId: { 
-                type: String 
+            storeId: {
+                type: String
             },
-            storeName: { 
-                type: String 
+            storeName: {
+                type: String
             },
-            address: { 
-                type: String 
+            address: {
+                type: String
             },
-            qrCode: { 
-                type: String 
+            qrCode: {
+                type: String
             }
         },
-        returnDeadline: { 
-            type: Date, 
-            required: true 
+        returnDeadline: {
+            type: Date,
+            required: true
         },
-        actualReturnDate: { 
-            type: Date 
+        actualReturnDate: {
+            type: Date
         },
-        inspectionNotes: { 
-            type: String 
+        inspectionNotes: {
+            type: String
         },
-        additionalFees: { 
-            type: Number, 
-            default: 0 
+        additionalFees: {
+            type: Number,
+            default: 0
         },
-        feeDescription: { 
-            type: String 
+        feeDescription: {
+            type: String
         },
-        refundAmount: { 
-            type: Number, 
-            default: 0 
+        refundAmount: {
+            type: Number,
+            default: 0
         },
-        adminNotes: { 
-            type: String 
+        adminNotes: {
+            type: String
         }
     },
     {

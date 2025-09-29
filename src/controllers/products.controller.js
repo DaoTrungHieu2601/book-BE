@@ -96,12 +96,21 @@ class ProductsController {
     }
 
     async getProducts(req, res) {
-        const products = await modelProduct.find();
+        const { category } = req.query;
+        const filter = {};
+
+        if (category) {
+            filter.category = category;
+        }
+
+        const products = await modelProduct.find(filter);
+
         return new OK({
             message: 'Lấy sản phẩm thành công',
             metadata: products,
         }).send(res);
     }
+
 
     async updateProduct(req, res) {
         const { id, nameProduct, images, price, description, category, stock, publisher, publishingHouse, coverType } =

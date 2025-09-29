@@ -24,7 +24,6 @@ class PaymentsController {
         this.approveReturnBook = this.approveReturnBook.bind(this);
     }
 
-    // Hàm pomocniczy để cập nhật số lượng `sold`
     async _updateProductSoldCount(products) {
         if (!products || products.length === 0) return;
 
@@ -58,7 +57,6 @@ class PaymentsController {
                 paymentMethod: 'cod',
             });
 
-            // Dòng này bây giờ sẽ hoạt động chính xác
             await this._updateProductSoldCount(cart.product);
 
             await modelCart.deleteOne({ userId: id });
@@ -67,7 +65,6 @@ class PaymentsController {
                 metadata: payments,
             }).send(res);
         } else if (typePayment === 'momo') {
-            // ... (code xử lý momo của bạn giữ nguyên)
             var partnerCode = 'MOMO';
 
             var accessKey = 'F8BBA842ECF85';
@@ -103,12 +100,9 @@ class PaymentsController {
                 requestId +
                 '&requestType=' +
                 requestType;
-            //puts raw signature
 
-            //signature
             var signature = crypto.createHmac('sha256', secretkey).update(rawSignature).digest('hex');
 
-            //json object send to MoMo endpoint
             const requestBody = JSON.stringify({
                 partnerCode: partnerCode,
                 accessKey: accessKey,
@@ -132,11 +126,9 @@ class PaymentsController {
             return new Created({ message: 'Thanh toán thành công', metadata: response.data.payUrl }).send(res);
         } else if (typePayment === 'vnpay') {
             const vnpay = await new VNPay({
-                // Thông tin cấu hình bắt buộc
                 tmnCode: 'GS1I559X',
                 secureSecret: 'WWS2Y89FTXLSQKVH54CERAMWNAJMNUB5',
                 vnpayHost: 'https://sandbox.vnpayment.vn/merchantv2',
-                // Cấu hình tùy chọn
                 testMode: true, // Chế độ test
                 hashAlgorithm: 'SHA512', // Thuật toán mã hóa
                 enableLog: true, // Bật/tắt ghi log
@@ -184,10 +176,7 @@ class PaymentsController {
             });
 
             await newPayment.save();
-
-            // Dòng này bây giờ sẽ hoạt động chính xác
             await this._updateProductSoldCount(findCart.product);
-
             await modelCart.deleteOne({ _id: findCart._id });
             return res.redirect(`${process.env.DOMAIN_URL}/payments/${newPayment._id}`);
         }

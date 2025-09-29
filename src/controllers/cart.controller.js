@@ -1,8 +1,15 @@
 const modelCart = require('../models/cart.model');
 const modelProduct = require('../models/products.model');
+const dayjs = require('dayjs');
 
 const { BadRequestError } = require('../core/error.response');
 const { Created, OK } = require('../core/success.response');
+
+const getRentalDays = (startDate, endDate) => {
+    if (!startDate || !endDate) return 1;
+    const days = dayjs(endDate).diff(dayjs(startDate), 'day') + 1;
+    return days > 0 ? days : 1;
+};
 
 class CartController {
     constructor() {
@@ -24,13 +31,15 @@ class CartController {
 
         const findProduct = await modelProduct.findById(product);
         if (!findProduct || typeof findProduct.price !== 'number') {
-            throw new BadRequestError('Sản phẩm không tồn tại hoặc không có giá hợp lệ');
+            throw new BadRequestError('Sản phẩm không t ồn tại hoặc không có giá hợp lệ');
         }
 
         let cart = await modelCart.findOne({ userId: id });
 
         if (cart) {
-            const productIndex = cart.product.findIndex((item) => item.productId.toString() === product.toString());
+            const productIndex = cart.product.findIndex(
+                (item) => item.productId.toString() === product.toString(),
+            );
 
             if (productIndex !== -1) {
                 cart.product[productIndex].quantity += quantity;
@@ -42,7 +51,8 @@ class CartController {
             for (const item of cart.product) {
                 const productDoc = await modelProduct.findById(item.productId);
                 if (productDoc && typeof productDoc.price === 'number') {
-                    newTotalPrice += productDoc.price * item.quantity;
+                    const rentalDays = getRentalDays(item.startDate, item.endDate);
+                    newTotalPrice += productDoc.price * item.quantity * rentalDays;
                 }
             }
             cart.totalPrice = newTotalPrice;
@@ -54,10 +64,11 @@ class CartController {
                 metadata: cart,
             }).send(res);
         } else {
+            const rentalDays = getRentalDays(startDate, endDate);
             const newCart = await modelCart.create({
                 userId: id,
                 product: [{ productId: product, quantity, startDate, endDate }],
-                totalPrice: findProduct.price * quantity,
+                totalPrice: findProduct.price * quantity * rentalDays,
                 fullName: req.user.fullName || '',
                 phone: req.user.phone || '',
                 address: req.user.address || '',
@@ -69,6 +80,7 @@ class CartController {
             }).send(res);
         }
     }
+
     async getCart(req, res) {
         const { id } = req.user;
         const cart = await modelCart.findOne({ userId: id });
@@ -84,15 +96,19 @@ class CartController {
             cart.product.map(async (item) => {
                 const product = await modelProduct.findById(item.productId);
                 if (!product) return null;
+
+                const rentalDays = getRentalDays(item.startDate, item.endDate);
+
                 return {
                     ...item._doc,
                     product: product,
-                    totalPrice: product.price * item.quantity,
+                    rentalDays,
+                    totalPrice: product.price * item.quantity * rentalDays,
                 };
             }),
         );
 
-        const validData = data.filter(item => item !== null);
+        const validData = data.filter((item) => item !== null);
 
         return new OK({
             message: 'Lấy giỏ hàng thành công',
@@ -113,21 +129,25 @@ class CartController {
             throw new BadRequestError('Giỏ hàng không tồn tại');
         }
 
-        const productIndex = cart.product.findIndex((item) => item.productId.toString() === productId.toString());
+        const productIndex = cart.product.findIndex(
+            (item) => item.productId.toString() === productId.toString(),
+        );
         if (productIndex === -1) {
             throw new BadRequestError('Sản phẩm không có trong giỏ hàng');
         }
 
         cart.product[productIndex].quantity = quantity;
 
-        // Tính lại toàn bộ totalPrice từ giỏ hàng một cách hiệu quả hơn
         let newTotal = 0;
-        await Promise.all(cart.product.map(async (item) => {
-            const productInfo = await modelProduct.findById(item.productId);
-            if (productInfo) {
-                newTotal += productInfo.price * item.quantity;
-            }
-        }));
+        await Promise.all(
+            cart.product.map(async (item) => {
+                const productInfo = await modelProduct.findById(item.productId);
+                if (productInfo) {
+                    const rentalDays = getRentalDays(item.startDate, item.endDate);
+                    newTotal += productInfo.price * item.quantity * rentalDays;
+                }
+            }),
+        );
         cart.totalPrice = newTotal;
 
         await cart.save();
@@ -148,15 +168,21 @@ class CartController {
             throw new BadRequestError('Giỏ hàng không tồn tại');
         }
 
-        const productIndex = cart.product.findIndex((item) => item.productId.toString() === productId.toString());
+        const productIndex = cart.product.findIndex(
+            (item) => item.productId.toString() === productId.toString(),
+        );
         if (productIndex === -1) {
             throw new BadRequestError('Sản phẩm không có trong giỏ hàng');
         }
 
-        // Cập nhật lại giá trước khi xóa
         const productInfo = await modelProduct.findById(productId);
         if (productInfo) {
-            cart.totalPrice -= productInfo.price * cart.product[productIndex].quantity;
+            const rentalDays = getRentalDays(
+                cart.product[productIndex].startDate,
+                cart.product[productIndex].endDate,
+            );
+            cart.totalPrice -=
+                productInfo.price * cart.product[productIndex].quantity * rentalDays;
         }
 
         cart.product.splice(productIndex, 1);
@@ -177,7 +203,7 @@ class CartController {
         const cart = await modelCart.findOneAndUpdate(
             { userId: id },
             { fullName, phone, address },
-            { new: true, upsert: true } // upsert: true sẽ tạo mới nếu chưa có giỏ hàng
+            { new: true, upsert: true },
         );
 
         return new OK({

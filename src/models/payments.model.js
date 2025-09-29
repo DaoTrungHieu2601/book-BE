@@ -17,7 +17,7 @@ const paymentsSchema = new Schema(
             },
         ],
         totalPrice: { type: Number, required: true },
-        status: { type: String, default: 'pending', enum: ['pending', 'completed', 'cancelled', 'delivered', 'returned'] },
+        status: { type: String, default: 'pending', enum: ['pending', 'completed', 'cancelled', 'delivered', 'returned', 'return_requested',] },
         paymentMethod: { type: String, default: 'cod' },
         returnReason: { type: String },
         returnRequestDate: { type: Date },

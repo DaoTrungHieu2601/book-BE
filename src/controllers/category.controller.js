@@ -18,7 +18,6 @@ class categoryController {
         if (!name) {
             throw new BadRequestError('Vui lòng nhập tên danh mục');
         }
-        // Kiểm tra xem tên danh mục đã tồn tại chưa
         const existingCategory = await modelCategory.findOne({ nameCategory: name });
         if (existingCategory) {
             throw new BadRequestError('Tên danh mục đã tồn tại');
@@ -36,7 +35,6 @@ class categoryController {
             throw new BadRequestError('ID danh mục không hợp lệ');
         }
 
-        // Ràng buộc: Không cho xóa nếu có sản phẩm thuộc danh mục này
         const productCount = await modelProduct.countDocuments({ category: id });
         if (productCount > 0) {
             throw new BadRequestError(`Không thể xóa. Đang có ${productCount} sản phẩm thuộc danh mục này.`);
@@ -64,7 +62,6 @@ class categoryController {
             throw new BadRequestError('Vui lòng nhập tên danh mục mới');
         }
 
-        // Kiểm tra xem tên mới có bị trùng với một danh mục khác không
         const existingCategory = await modelCategory.findOne({ nameCategory: name, _id: { $ne: id } });
         if (existingCategory) {
             throw new BadRequestError('Tên danh mục này đã được sử dụng');
@@ -73,7 +70,7 @@ class categoryController {
         const updatedCategory = await modelCategory.findByIdAndUpdate(
             id,
             { nameCategory: name },
-            { new: true } // Trả về document đã được cập nhật
+            { new: true } 
         );
 
         if (!updatedCategory) {
